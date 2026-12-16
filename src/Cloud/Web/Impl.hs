@@ -24,7 +24,7 @@ import Cloud.Email.Client
   )
 import Cloud.Env (Env (..))
 import Cloud.Environment.Types
-import Cloud.Errors (redirectToRoot, respondError)
+import Cloud.Errors (respondError)
 import Cloud.Log.Types
 import Cloud.Postgres qualified as PG
 import Cloud.Postgres.App (postgresM)
@@ -78,7 +78,6 @@ import Share.Utils.Servant.Cookies qualified as Cookies
 import Share.Utils.Show (tShow)
 import Share.Utils.URI (URIParam)
 import Stripe.Signature (isSigValid)
-import UnliftIO (throwIO)
 
 -- | A helper function for constructing URIs from constant strings.
 unsafeURI :: (HasCallStack) => String -> URI.URI
@@ -194,12 +193,6 @@ server Env {authEnv = AuthEnv {envSpConfig, envIdentityProvider}} =
 
     logs = logsByUserEndpoint :<|> logsByDeployementEndpoint :<|> logsByServiceEndpoint
 
-sbtbEndpoint :: UserId -> WebApp NoContent
-sbtbEndpoint userId = do
-  PGO.addToFreeTier userId
-  e <- redirectToRoot
-  UnliftIO.throwIO e
-
 enrollFreeTierEndpoint ::
   IdentityProviderConfig ->
   ServiceProviderConfig ->
@@ -211,18 +204,6 @@ enrollFreeTierEndpoint ::
     )
 enrollFreeTierEndpoint envIdentityProvider envSpConfig returnTo = do
   Auth.loginEndpointWithData envIdentityProvider envSpConfig (Just Free) returnTo
-
-enrollPaidTierEndpoint ::
-  IdentityProviderConfig ->
-  ServiceProviderConfig ->
-  Maybe URIParam ->
-  WebApp
-    ( Headers
-        '[Header "Set-Cookie" Cookies.SetCookie, Header "Location" String]
-        NoContent
-    )
-enrollPaidTierEndpoint envIdentityProvider envSpConfig returnTo = do
-  Auth.loginEndpointWithData envIdentityProvider envSpConfig (Just Paid) returnTo
 
 acceptTermsEndpoint :: UserId -> WebApp NoContent
 acceptTermsEndpoint userId = do
