@@ -101,19 +101,12 @@ type AccountAPI =
   (AuthenticatedUserId :> Get '[JSON] UserAccountInfo)
     :<|> ("subscription" :> AuthenticatedUserId :> ReqBody '[JSON] CreateSubscription :> Post '[JSON] IncompleteSubscription)
 
-type SbtbAPI = AuthenticatedUserId :> "workshop" :> Get '[JSON] NoContent
-
 -- Redirect through Share, creating an account if necessary, then enrolling in the free tier
 -- of cloud upon success.
 type EnrollFreeTierEndpoint =
   QueryParam "return_to" URIParam
     :> Verb 'GET 302 '[PlainText] (Headers '[Header "Set-Cookie" Cookies.SetCookie, Header "Location" String] NoContent)
 
--- Redirect through Share, creating an account if necessary, then enrolling in the free tier
--- of cloud upon success.
-type EnrollPaidTeirEndpoint =
-  QueryParam "return_to" URIParam
-    :> Verb 'GET 302 '[PlainText] (Headers '[Header "Set-Cookie" Cookies.SetCookie, Header "Location" String] NoContent)
 
 
 api :: Proxy API

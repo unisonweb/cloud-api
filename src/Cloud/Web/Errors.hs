@@ -165,6 +165,7 @@ data CloudWebError
   | UserNotFoundForId UserId
   | DomainNotFound DomainName
   | DomainInUse DomainName
+  | ClusterNameTaken Text
   | CloudRequiresSubscription UserId
   | CloudNotAuthorized
   | CloudNotCloudAccount
@@ -187,6 +188,7 @@ instance Loggable CloudWebError where
   toLog (UserNotFoundForId uid) = withSeverity UserFault $ textLog $ "User not found for id: " <> IDs.toText uid
   toLog (DomainNotFound domain) = withSeverity UserFault $ textLog $ "Domain not found: " <> tshow domain
   toLog (DomainInUse domain) = withSeverity UserFault $ textLog $ "Domain already in use: " <> tshow domain
+  toLog (ClusterNameTaken name) = withSeverity UserFault $ textLog $ "Cluster name taken by another account: " <> name
   toLog (UserNotFoundForHandle userHandle) = withSeverity UserFault $ textLog $ "User not found for handle: " <> tShow userHandle
   toLog CloudNotAuthorized = withSeverity UserFault $ textLog "Not authorized"
   toLog CloudNotCloudAccount = withSeverity UserFault $ textLog "Not a unison cloud account"
@@ -211,6 +213,7 @@ instance ToServerError CloudWebError where
   toServerError (UserNotFoundForHandle userHandle) = (ErrorID "user-not-found-for-handle", err404 {errBody = BL.fromStrict (encodeUtf8 $ "User not found for handle: " <> tShow userHandle)})
   toServerError (DomainNotFound domain) = (ErrorID "domain-not-found", err404 {errBody = BL.fromStrict (encodeUtf8 $ "Domain not found: " <> tshow domain)})
   toServerError (DomainInUse domain) = (ErrorID "domain-in-use", err409 {errBody = BL.fromStrict (encodeUtf8 $ "Domain " <> tshow domain <> " already in use, please contact us if you think this is an error!")})
+  toServerError (ClusterNameTaken name) = (ErrorID "cluster-name-taken", err409 {errBody = BL.fromStrict (encodeUtf8 $ "A cluster named \"" <> name <> "\" already exists and belongs to another account. Cluster names are global, so please choose a different one.")})
   toServerError CloudNotAuthorized = (ErrorID "Not authorized", err401 {errBody = BL.fromStrict (encodeUtf8 " Not authorized to access this resource")})
   toServerError CloudNotCloudAccount = (ErrorID "Not authorized", err401 {errBody = BL.fromStrict (encodeUtf8 "Not a unison cloud account. Please sign up for a free account at https://www.unison.cloud/signup/?plan=Free")})
   toServerError CloudNotAuthenticated = (ErrorID "Must be logged in", err401 {errBody = BL.fromStrict (encodeUtf8 "Must be logged in: https://api.unison.cloud/login")})
