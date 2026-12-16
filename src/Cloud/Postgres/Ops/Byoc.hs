@@ -67,7 +67,9 @@ createCluster name schemeType userId ownerId = do
                     case oldCluster of
                         Just oldCluster ->
                             if oldCluster.clusterUserId /= userId
-                                then pure $ Left CloudNotAuthorized
+                                -- Names are global and public (they're hostnames), so
+                                -- say so instead of a 401 that reads like a login problem.
+                                then pure $ Left (ClusterNameTaken name)
                                 else do
                                     Q.updateClusterScheme oldCluster.clusterId schemeType
                                     pure $ Right oldCluster.clusterId
